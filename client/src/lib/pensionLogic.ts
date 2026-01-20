@@ -1,8 +1,10 @@
-import { addMonths, addYears } from "date-fns";
+import { addMonths, addYears, subDays, startOfMonth, addDays } from "date-fns";
 
 export interface RetirementInfo {
   birthDate: Date;
-  retirementDate: Date;
+  retirementDate: Date; // Keep for backward compatibility or rename? Let's use it as the pensionStartDate (the main target)
+  completionDate: Date; // "Vollendung"
+  pensionStartDate: Date; // "Rentenbeginn"
   retirementAgeYears: number;
   retirementAgeMonths: number;
 }
@@ -10,6 +12,8 @@ export interface RetirementInfo {
 /**
  * Berechnet das Regelrenteneintrittsalter nach § 235 SGB VI
  * (Anhebung der Regelaltersgrenze)
+ * 
+ * Sowie den Rentenbeginn gemäß Praxis (nächster Monatserster nach Vollendung).
  */
 export function calculateRetirement(birthDate: Date): RetirementInfo {
   const year = birthDate.getFullYear();
@@ -24,11 +28,7 @@ export function calculateRetirement(birthDate: Date): RetirementInfo {
     baseAge = 65;
     addedMonths = year - 1946;
   } else if (year >= 1959 && year <= 1963) {
-    // 1959: 66 + 2 Monate
-    // 1960: 66 + 4 Monate
-    // 1961: 66 + 6 Monate
-    // 1962: 66 + 8 Monate
-    // 1963: 66 + 10 Monate
+    // 1959: 66 + 2 Monate ...
     baseAge = 66;
     addedMonths = (year - 1958) * 2;
   } else {
@@ -37,34 +37,30 @@ export function calculateRetirement(birthDate: Date): RetirementInfo {
     addedMonths = 0;
   }
 
-  // Normalisierung der Monate (falls > 12)
+  // Normalisierung der Monate
   const totalMonths = addedMonths;
   const yearsToAdd = baseAge + Math.floor(totalMonths / 12);
   const monthsToAdd = totalMonths % 12;
 
-  // Rentenbeginn: Geburtstag + Jahre + Monate
-  // Wichtig: § 187 Abs. 2 BGB und § 188 Abs. 2 BGB -> Fristende
-  // Rentenbeginn ist i.d.R. der erste Tag des Folgemonats nach Erreichen des Alters?
-  // § 99 SGB VI: "Eine Rente ... wird von dem Kalendermonat an geleistet, zu dessen Beginn die Anspruchsvoraussetzungen erfüllt sind..."
-  // D.h. wenn man am 15. Mai das Alter erreicht, beginnt Rente am 1. Juni?
-  // Oder beginnt sie AM Geburtstag?
-  // "Die Regelaltersrente beginnt mit Erreichen der Regelaltersgrenze."
-  // Für die Countdown-Zwecke nehmen wir den exakten Zeitpunkt des Erreichens (Geburtstag + X Jahre).
-  // Manche Rechner nehmen den 1. des Folgemonats.
-  // Wir nehmen hier das exakte Datum ("Erreichen der Altersgrenze"), da der User "Countdown bis Renteneintritt" will.
-  // Falls der User den Rentenbeginn (Zahlung) meint, wäre das oft der 1. des nächsten Monats.
-  // Wir bleiben beim Erreichen der Altersgrenze als "Ziel".
-  
-  let retirementDate = addYears(birthDate, yearsToAdd);
-  retirementDate = addMonths(retirementDate, monthsToAdd);
-  
-  // Set to start of day? Or exact birth time?
-  // Let's set to 00:00:00 of that day for simplicity as requested ("setze Zeit auf 00:00:00")
-  retirementDate.setHours(0, 0, 0, 0);
+  // 1. Datum des Erreichens (Geburtstag + Jahre + Monate)
+  let ageReachedDate = addYears(birthDate, yearsToAdd);
+  ageReachedDate = addMonths(ageReachedDate, monthsToAdd);
+  ageReachedDate.setHours(0, 0, 0, 0);
+
+  // 2. Datum der Vollendung = Alter erreicht - 1 Tag
+  const completionDate = subDays(ageReachedDate, 1);
+  completionDate.setHours(0, 0, 0, 0);
+
+  // 3. Rentenbeginn = Erster Tag des Folgemonats nach der Vollendung
+  // addMonths(completionDate, 1) -> then startOfMonth
+  let pensionStartDate = startOfMonth(addMonths(completionDate, 1));
+  pensionStartDate.setHours(0, 0, 0, 0);
 
   return {
     birthDate,
-    retirementDate,
+    retirementDate: pensionStartDate, // The target for the countdown is the pension start date
+    completionDate,
+    pensionStartDate,
     retirementAgeYears: yearsToAdd,
     retirementAgeMonths: monthsToAdd,
   };

@@ -5,7 +5,7 @@ import { TrayNotification } from "@/components/TrayNotification";
 import { calculateRetirement, type RetirementInfo } from "@/lib/pensionLogic";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { Info, RotateCcw } from "lucide-react";
+import { Info, RotateCcw, CalendarCheck, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -94,21 +94,46 @@ export default function Home() {
             </div>
           ) : (
             <div className="space-y-12">
-              <div className="text-center space-y-2">
-                <span className="inline-block py-1 px-3 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium tracking-wider uppercase mb-2">
-                  Ziel erreicht am
-                </span>
-                <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white drop-shadow-sm">
-                  {format(retirementInfo.retirementDate, "dd. MMMM yyyy", { locale: de })}
-                </h2>
-                <p className="text-muted-foreground flex items-center justify-center gap-2">
-                  <Info className="w-4 h-4" />
-                  Regelaltersgrenze: {retirementInfo.retirementAgeYears} Jahre
-                  {retirementInfo.retirementAgeMonths > 0 && ` & ${retirementInfo.retirementAgeMonths} Monate`}
-                </p>
+              <div className="text-center space-y-6">
+                
+                {/* Main Target Date: Rentenbeginn */}
+                <div>
+                  <span className="inline-block py-1 px-3 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium tracking-wider uppercase mb-2">
+                    Offizieller Rentenbeginn
+                  </span>
+                  <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white drop-shadow-sm">
+                    {format(retirementInfo.pensionStartDate, "dd. MMMM yyyy", { locale: de })}
+                  </h2>
+                </div>
+
+                {/* Sub-info: Completion Date & Age Rule */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm max-w-lg mx-auto bg-card/30 backdrop-blur-md rounded-lg p-4 border border-white/5">
+                  <div className="flex flex-col items-center justify-center gap-1">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <CalendarCheck className="w-4 h-4" />
+                      <span>Vollendung Altersgrenze</span>
+                    </div>
+                    <span className="font-medium text-foreground">
+                      {format(retirementInfo.completionDate, "dd.MM.yyyy", { locale: de })}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center gap-1 border-t md:border-t-0 md:border-l border-white/10 pt-3 md:pt-0 md:pl-3">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Info className="w-4 h-4" />
+                      <span>Regelaltersgrenze</span>
+                    </div>
+                    <span className="font-medium text-foreground">
+                       {retirementInfo.retirementAgeYears} Jahre 
+                       {retirementInfo.retirementAgeMonths > 0 && ` + ${retirementInfo.retirementAgeMonths} Monate`}
+                    </span>
+                  </div>
+                </div>
+
               </div>
 
-              <Countdown targetDate={retirementInfo.retirementDate} />
+              {/* Countdown to Rentenbeginn */}
+              <Countdown targetDate={retirementInfo.pensionStartDate} />
               
               <div className="text-center">
                 <Button variant="outline" onClick={handleReset} className="text-muted-foreground hover:text-foreground bg-black/20 border-white/5 hover:bg-white/5 backdrop-blur-sm">
@@ -123,7 +148,9 @@ export default function Home() {
 
       <footer className="relative z-20 w-full p-6 text-center text-xs text-muted-foreground/60">
         <p>Ihre Daten werden nur lokal in diesem Browser gespeichert.</p>
-        <p className="mt-1">Berechnung gemäß § 235 SGB VI (Regelaltersrente).</p>
+        <p className="mt-1">
+          Berechnung gemäß § 235 SGB VI (Altersgrenze) & § 99 SGB VI (Rentenbeginn am Monatsersten nach Vollendung).
+        </p>
       </footer>
 
       <TrayNotification />
