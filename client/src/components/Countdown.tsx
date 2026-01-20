@@ -1,22 +1,30 @@
 import { useEffect, useState } from "react";
-import { intervalToDuration, formatDuration, differenceInSeconds } from "date-fns";
-import { de } from "date-fns/locale";
 import { motion } from "framer-motion";
+import { calculateTimeLeft } from "@/lib/timeUtils";
 
 interface CountdownProps {
   targetDate: Date;
 }
 
 export function Countdown({ targetDate }: CountdownProps) {
-  const [now, setNow] = useState(new Date());
+  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(targetDate));
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    // Update immediately
+    setTimeLeft(calculateTimeLeft(targetDate));
 
-  const totalSeconds = differenceInSeconds(targetDate, now);
-  const isPast = totalSeconds <= 0;
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft(targetDate));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [targetDate]);
+
+  const isPast = 
+    timeLeft.days === 0 && 
+    timeLeft.hours === 0 && 
+    timeLeft.minutes === 0 && 
+    timeLeft.seconds === 0;
 
   if (isPast) {
     return (
@@ -27,11 +35,6 @@ export function Countdown({ targetDate }: CountdownProps) {
     );
   }
 
-  const duration = intervalToDuration({
-    start: now,
-    end: targetDate,
-  });
-
   // Pad numbers with leading zeros
   const pad = (n: number = 0) => n.toString().padStart(2, "0");
 
@@ -39,10 +42,10 @@ export function Countdown({ targetDate }: CountdownProps) {
     <div className="flex flex-col items-center justify-center p-6 md:p-12 w-full max-w-4xl mx-auto">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 w-full text-center">
         
-        <TimeUnit value={duration.days || 0} label="Tage" />
-        <TimeUnit value={pad(duration.hours)} label="Stunden" />
-        <TimeUnit value={pad(duration.minutes)} label="Minuten" />
-        <TimeUnit value={pad(duration.seconds)} label="Sekunden" />
+        <TimeUnit value={timeLeft.days} label="Tage" />
+        <TimeUnit value={pad(timeLeft.hours)} label="Stunden" />
+        <TimeUnit value={pad(timeLeft.minutes)} label="Minuten" />
+        <TimeUnit value={pad(timeLeft.seconds)} label="Sekunden" />
 
       </div>
     </div>
@@ -51,13 +54,14 @@ export function Countdown({ targetDate }: CountdownProps) {
 
 function TimeUnit({ value, label }: { value: string | number, label: string }) {
   return (
-    <div className="flex flex-col items-center bg-card/40 backdrop-blur-md border border-white/10 p-4 rounded-lg shadow-lg">
-      <div className="relative overflow-hidden">
+    <div className="flex flex-col items-center bg-card/40 backdrop-blur-md border border-white/10 p-4 rounded-lg shadow-lg min-w-[140px]">
+      <div className="relative overflow-hidden w-full flex justify-center">
         <motion.span 
           key={String(value)}
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="text-4xl md:text-6xl lg:text-7xl font-mono font-bold tracking-tighter text-foreground tabular-nums"
+          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+          className="text-4xl md:text-6xl lg:text-7xl font-mono font-bold tracking-tighter text-foreground tabular-nums block"
         >
           {value}
         </motion.span>

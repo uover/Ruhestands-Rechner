@@ -15,6 +15,9 @@ import {
 } from "@/components/ui/tooltip";
 import generatedImage from '@assets/generated_images/abstract_dark_glassmorphism_background_with_subtle_time_elements.png';
 
+// Import tests to make them available in console
+import "@/lib/tests";
+
 
 export default function Home() {
   const [retirementInfo, setRetirementInfo] = useState<RetirementInfo | null>(null);
