@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import { Countdown } from "@/components/Countdown";
 import { SettingsForm } from "@/components/SettingsForm";
 import { TrayNotification } from "@/components/TrayNotification";
+import { WorkdayStats } from "@/components/WorkdayStats";
 import { calculateRetirement, type RetirementInfo } from "@/lib/pensionLogic";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { Info, RotateCcw, CalendarCheck, CalendarClock } from "lucide-react";
+import { Info, RotateCcw, CalendarCheck, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Tooltip,
   TooltipContent,
@@ -15,14 +17,12 @@ import {
 } from "@/components/ui/tooltip";
 import generatedImage from '@assets/generated_images/abstract_dark_glassmorphism_background_with_subtle_time_elements.png';
 
-// Import tests to make them available in console
 import "@/lib/tests";
-
 
 export default function Home() {
   const [retirementInfo, setRetirementInfo] = useState<RetirementInfo | null>(null);
+  const [netDays, setNetDays] = useState(0);
 
-  // Load from local storage on mount
   useEffect(() => {
     const savedDate = localStorage.getItem("pension_birthdate");
     if (savedDate) {
@@ -46,20 +46,15 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col relative overflow-hidden font-sans selection:bg-primary/30">
       
-      {/* Background Image with Overlay */}
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px] z-10" />
-        <img 
-          src={generatedImage} 
-          alt="Background" 
-          className="w-full h-full object-cover opacity-40"
-        />
+        <img src={generatedImage} alt="Background" className="w-full h-full object-cover opacity-40" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/50 z-10" />
       </div>
 
       <main className="relative z-20 flex-1 flex flex-col items-center justify-center p-4 md:p-8">
         
-        <header className="w-full max-w-4xl mx-auto flex justify-between items-center mb-12 animate-in fade-in slide-in-from-top-4 duration-700">
+        <header className="w-full max-w-4xl mx-auto flex justify-between items-center mb-8 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
               <span className="text-xl font-bold text-primary">R</span>
@@ -71,75 +66,79 @@ export default function Home() {
           </div>
           
           {retirementInfo && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" onClick={handleReset} className="hover:bg-destructive/10 hover:text-destructive transition-colors">
-                    <RotateCcw className="w-5 h-5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Zurücksetzen</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Button variant="ghost" size="icon" onClick={handleReset} className="hover:bg-destructive/10 hover:text-destructive">
+              <RotateCcw className="w-5 h-5" />
+            </Button>
           )}
         </header>
 
-        <div className="w-full max-w-2xl mx-auto space-y-8 animate-in fade-in zoom-in duration-500 delay-100">
+        <div className="w-full max-w-4xl mx-auto space-y-8 animate-in fade-in zoom-in duration-500 delay-100">
           
           {!retirementInfo ? (
             <div className="max-w-md mx-auto">
               <SettingsForm onSave={handleSaveDate} />
             </div>
           ) : (
-            <div className="space-y-12">
-              <div className="text-center space-y-6">
-                
-                {/* Main Target Date: Rentenbeginn */}
-                <div>
-                  <span className="inline-block py-1 px-3 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium tracking-wider uppercase mb-2">
-                    Offizieller Rentenbeginn
-                  </span>
-                  <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white drop-shadow-sm">
-                    {format(retirementInfo.pensionStartDate, "dd. MMMM yyyy", { locale: de })}
-                  </h2>
-                </div>
-
-                {/* Sub-info: Completion Date & Age Rule */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm max-w-lg mx-auto bg-card/30 backdrop-blur-md rounded-lg p-4 border border-white/5">
-                  <div className="flex flex-col items-center justify-center gap-1">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <CalendarCheck className="w-4 h-4" />
-                      <span>Vollendung Altersgrenze</span>
-                    </div>
-                    <span className="font-medium text-foreground">
-                      {format(retirementInfo.completionDate, "dd.MM.yyyy", { locale: de })}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col items-center justify-center gap-1 border-t md:border-t-0 md:border-l border-white/10 pt-3 md:pt-0 md:pl-3">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Info className="w-4 h-4" />
-                      <span>Regelaltersgrenze</span>
-                    </div>
-                    <span className="font-medium text-foreground">
-                       {retirementInfo.retirementAgeYears} Jahre 
-                       {retirementInfo.retirementAgeMonths > 0 && ` + ${retirementInfo.retirementAgeMonths} Monate`}
-                    </span>
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Countdown to Rentenbeginn */}
-              <Countdown targetDate={retirementInfo.pensionStartDate} />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               
-              <div className="text-center">
-                <Button variant="outline" onClick={handleReset} className="text-muted-foreground hover:text-foreground bg-black/20 border-white/5 hover:bg-white/5 backdrop-blur-sm">
-                  Neues Datum berechnen
-                </Button>
+              <div className="lg:col-span-2 space-y-8">
+                <div className="text-center space-y-4">
+                  <div>
+                    <span className="inline-block py-1 px-3 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-medium tracking-wider uppercase mb-2">
+                      Offizieller Rentenbeginn
+                    </span>
+                    <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white drop-shadow-sm">
+                      {format(retirementInfo.pensionStartDate, "dd. MMMM yyyy", { locale: de })}
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap justify-center gap-4 text-xs">
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/5 border border-white/10">
+                      <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Vollendung:</span>
+                      <span className="font-mono">{format(retirementInfo.completionDate, "dd.MM.yyyy")}</span>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/5 border border-white/10">
+                      <Info className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Regelaltersgrenze:</span>
+                      <span className="font-mono">{retirementInfo.retirementAgeYears}J {retirementInfo.retirementAgeMonths > 0 && `+${retirementInfo.retirementAgeMonths}M`}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Countdown targetDate={retirementInfo.pensionStartDate} />
+                
+                <WorkdayStats 
+                  startDate={new Date()} 
+                  endDate={retirementInfo.pensionStartDate} 
+                  onStatsChange={setNetDays}
+                />
               </div>
+
+              <div className="flex flex-col gap-4">
+                <Card className="bg-primary/10 border-primary/20 overflow-hidden relative group">
+                  <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition-transform">
+                    <Briefcase className="w-16 h-16" />
+                  </div>
+                  <CardHeader>
+                    <CardTitle className="text-sm font-medium uppercase tracking-widest text-primary/80">Netto-Arbeitstage</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pb-8">
+                    <div className="flex flex-col">
+                      <span className="text-6xl font-bold font-mono tracking-tighter text-primary">{netDays}</span>
+                      <span className="text-xs text-primary/60 mt-1 uppercase">bis zum letzten Arbeitstag</span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="p-4 rounded-xl border border-white/5 bg-white/5 text-[11px] text-muted-foreground space-y-2">
+                  <h4 className="font-bold text-foreground uppercase tracking-wider flex items-center gap-1">
+                    <Info className="w-3 h-3" /> Info
+                  </h4>
+                  <p>Die Nettotage berechnen sich aus allen Arbeitstagen (Mo-Fr) ab heute bis zum Rentenbeginn, abzüglich gesetzlicher Feiertage im gewählten Bundesland und des eingegebenen Resturlaubs.</p>
+                </div>
+              </div>
+
             </div>
           )}
 
@@ -147,10 +146,7 @@ export default function Home() {
       </main>
 
       <footer className="relative z-20 w-full p-6 text-center text-xs text-muted-foreground/60">
-        <p>Ihre Daten werden nur lokal in diesem Browser gespeichert.</p>
-        <p className="mt-1">
-          Berechnung gemäß § 235 SGB VI (Altersgrenze) & § 99 SGB VI (Rentenbeginn am Monatsersten nach Vollendung).
-        </p>
+        <p>Daten werden nur lokal gespeichert. Berechnung gemäß § 235 & § 99 SGB VI.</p>
       </footer>
 
       <TrayNotification />
