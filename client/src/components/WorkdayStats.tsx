@@ -15,15 +15,31 @@ interface WorkdayStatsProps {
 export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStatsProps) {
   const [state, setState] = useState<Bundesland>(() => (localStorage.getItem("pension_state") as Bundesland) || "NW");
   const [vacationCurrent, setVacationCurrent] = useState(() => Number(localStorage.getItem("pension_vacation_current")) || 0);
-  const [vacationFuture, setVacationFuture] = useState(() => Number(localStorage.getItem("pension_vacation_future")) || 0);
+  const [vacationYearly, setVacationYearly] = useState(() => Number(localStorage.getItem("pension_vacation_yearly")) || 30);
 
   useEffect(() => {
     localStorage.setItem("pension_state", state);
     localStorage.setItem("pension_vacation_current", vacationCurrent.toString());
-    localStorage.setItem("pension_vacation_future", vacationFuture.toString());
-  }, [state, vacationCurrent, vacationFuture]);
+    localStorage.setItem("pension_vacation_yearly", vacationYearly.toString());
+  }, [state, vacationCurrent, vacationYearly]);
 
-  const stats = calculateNetWorkingDays(startDate, endDate, state, vacationCurrent + vacationFuture);
+  // Calculate future vacation based on years
+  const calculateTotalVacation = () => {
+    const currentYear = startDate.getFullYear();
+    const endYear = endDate.getFullYear();
+    const yearsToCalculate = endYear - currentYear;
+    
+    // Future years get full yearly vacation
+    let futureVacation = 0;
+    if (yearsToCalculate > 0) {
+      futureVacation = yearsToCalculate * vacationYearly;
+    }
+    
+    return vacationCurrent + futureVacation;
+  };
+
+  const totalVacation = calculateTotalVacation();
+  const stats = calculateNetWorkingDays(startDate, endDate, state, totalVacation);
 
   useEffect(() => {
     onStatsChange(stats.netDays);
@@ -62,11 +78,11 @@ export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStats
             />
           </div>
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Urlaub bis Rentenbeginn</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Urlaubstage pro Jahr</Label>
             <Input 
               type="number" 
-              value={vacationFuture} 
-              onChange={(e) => setVacationFuture(Number(e.target.value))}
+              value={vacationYearly} 
+              onChange={(e) => setVacationYearly(Number(e.target.value))}
               className="h-8 text-xs bg-background/50"
             />
           </div>
@@ -77,7 +93,12 @@ export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStats
           <StatBox label="Wochenende" value={stats.weekendDays} />
           <StatBox label="Feiertage" value={stats.holidayDays} />
           <StatBox label="Arbeitstage" value={stats.workingDays} />
-          <StatBox label="Urlaub" value={vacationCurrent + vacationFuture} highlight />
+          <StatBox label="Urlaub (Gesamt)" value={totalVacation} highlight />
+        </div>
+        
+        <div className="flex items-center gap-2 text-[10px] text-muted-foreground bg-white/5 p-2 rounded">
+          <Info className="w-3 h-3" />
+          <span>Gesamturlaub = Resturlaub {new Date().getFullYear()} + ({endDate.getFullYear() - startDate.getFullYear()} Folgejahre × {vacationYearly} Tage)</span>
         </div>
       </CardContent>
     </Card>
