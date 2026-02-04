@@ -27,15 +27,19 @@ export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStats
   const calculateTotalVacation = () => {
     const currentYear = startDate.getFullYear();
     const endYear = endDate.getFullYear();
-    const yearsToCalculate = endYear - currentYear;
     
-    // Future years get full yearly vacation
-    let futureVacation = 0;
-    if (yearsToCalculate > 0) {
-      futureVacation = yearsToCalculate * vacationYearly;
-    }
+    // 1. Full years between current year and end year
+    // If retirement is in 2028 and now is 2026, full years are 2027
+    const fullYears = Math.max(0, endYear - currentYear - 1);
+    const fullYearsVacation = fullYears * vacationYearly;
     
-    return vacationCurrent + futureVacation;
+    // 2. Pro-rata vacation for the retirement year
+    // Formula: Yearly entitlement / 12 * months until retirement in that year
+    const retirementMonths = endDate.getMonth(); // 0-indexed, so Jan = 0 months finished, but we want months until start
+    // If retirement is 01.05., user gets 4/12 of the vacation
+    const proRataVacation = Math.floor((vacationYearly / 12) * retirementMonths);
+    
+    return vacationCurrent + fullYearsVacation + proRataVacation;
   };
 
   const totalVacation = calculateTotalVacation();
@@ -44,6 +48,11 @@ export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStats
   useEffect(() => {
     onStatsChange(stats.netDays);
   }, [stats.netDays, onStatsChange]);
+
+  const currentYear = startDate.getFullYear();
+  const endYear = endDate.getFullYear();
+  const fullYears = Math.max(0, endYear - currentYear - 1);
+  const retirementMonths = endDate.getMonth();
 
   return (
     <Card className="bg-card/40 backdrop-blur-md border-white/5 shadow-xl">
@@ -69,7 +78,7 @@ export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStats
             </Select>
           </div>
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Resturlaub {new Date().getFullYear()}</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Resturlaub {currentYear}</Label>
             <Input 
               type="number" 
               value={vacationCurrent} 
@@ -93,12 +102,19 @@ export function WorkdayStats({ startDate, endDate, onStatsChange }: WorkdayStats
           <StatBox label="Wochenende" value={stats.weekendDays} />
           <StatBox label="Feiertage" value={stats.holidayDays} />
           <StatBox label="Arbeitstage" value={stats.workingDays} />
-          <StatBox label="Urlaub (Gesamt)" value={totalVacation} highlight />
+          <StatBox label="Urlaub (Berechnet)" value={totalVacation} highlight />
         </div>
         
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground bg-white/5 p-2 rounded">
-          <Info className="w-3 h-3" />
-          <span>Gesamturlaub = Resturlaub {new Date().getFullYear()} + ({endDate.getFullYear() - startDate.getFullYear()} Folgejahre × {vacationYearly} Tage)</span>
+        <div className="flex flex-col gap-1 text-[10px] text-muted-foreground bg-white/5 p-2 rounded">
+          <div className="flex items-center gap-2">
+            <Info className="w-3 h-3" />
+            <span className="font-medium">Berechnung des Gesamturlaubs:</span>
+          </div>
+          <ul className="list-disc list-inside ml-5 space-y-0.5">
+            <li>Resturlaub {currentYear}: {vacationCurrent} Tage</li>
+            {fullYears > 0 && <li>{fullYears} volle Folgejahre: {fullYears * vacationYearly} Tage</li>}
+            <li>Anteilig im Rentenjahr ({retirementMonths}/12): {Math.floor((vacationYearly / 12) * retirementMonths)} Tage</li>
+          </ul>
         </div>
       </CardContent>
     </Card>
