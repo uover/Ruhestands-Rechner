@@ -3,7 +3,10 @@ import { Countdown } from "@/components/Countdown";
 import { SettingsForm } from "@/components/SettingsForm";
 import { TrayNotification } from "@/components/TrayNotification";
 import { WorkdayStats } from "@/components/WorkdayStats";
+import { StartupDialog } from "@/components/StartupDialog";
+import { ThemeSelector } from "@/components/ThemeSelector";
 import { calculateRetirement, type RetirementInfo } from "@/lib/pensionLogic";
+import type { Bundesland } from "@/lib/workdayUtils";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Info, RotateCcw, CalendarCheck, Briefcase } from "lucide-react";
@@ -22,6 +25,12 @@ import "@/lib/tests";
 export default function Home() {
   const [retirementInfo, setRetirementInfo] = useState<RetirementInfo | null>(null);
   const [netDays, setNetDays] = useState(0);
+  const [name, setName] = useState(() => localStorage.getItem("pension_name") || "");
+
+  // Startup dialog: show on EVERY app launch that has a saved birthdate
+  const [showStartupDialog, setShowStartupDialog] = useState(false);
+  // Key bump forces WorkdayStats to re-mount and re-read localStorage after dialog confirm
+  const [statsKey, setStatsKey] = useState(0);
 
   useEffect(() => {
     const savedDate = localStorage.getItem("pension_birthdate");
@@ -29,6 +38,8 @@ export default function Home() {
       const birthDate = new Date(savedDate);
       if (!isNaN(birthDate.getTime())) {
         setRetirementInfo(calculateRetirement(birthDate));
+        // Always ask on every launch – no sessionStorage guard
+        setShowStartupDialog(true);
       }
     }
   }, []);
@@ -36,16 +47,31 @@ export default function Home() {
   const handleSaveDate = (birthDate: Date) => {
     localStorage.setItem("pension_birthdate", birthDate.toISOString());
     setRetirementInfo(calculateRetirement(birthDate));
+    // Ask for name / Bundesland / Resturlaub immediately after first setup
+    setShowStartupDialog(true);
+  };
+
+  const handleStartupConfirm = (
+    _bundesland: Bundesland,
+    _resturlaub: number,
+    confirmedName: string,
+  ) => {
+    setName(confirmedName);
+    setShowStartupDialog(false);
+    // Remount WorkdayStats so it picks up the freshly saved localStorage values
+    setStatsKey((k) => k + 1);
   };
 
   const handleReset = () => {
     localStorage.removeItem("pension_birthdate");
+    localStorage.removeItem("pension_name");
     setRetirementInfo(null);
+    setName("");
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col relative overflow-hidden font-sans selection:bg-primary/30">
-      
+
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px] z-10" />
         <img src={generatedImage} alt="Background" className="w-full h-full object-cover opacity-40" />
@@ -53,7 +79,7 @@ export default function Home() {
       </div>
 
       <main className="relative z-20 flex-1 flex flex-col items-center justify-center p-4 md:p-8">
-        
+
         <header className="w-full max-w-4xl mx-auto flex justify-between items-center mb-8 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
@@ -61,26 +87,45 @@ export default function Home() {
             </div>
             <div>
               <h1 className="text-lg font-bold tracking-tight">Renten-Countdown</h1>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest">Deutsche Regelaltersrente</p>
+              {name ? (
+                <p className="text-xs text-primary/80 tracking-wide">Hallo, {name}!</p>
+              ) : (
+                <p className="text-xs text-muted-foreground uppercase tracking-widest">Deutsche Regelaltersrente</p>
+              )}
             </div>
           </div>
-          
-          {retirementInfo && (
-            <Button variant="ghost" size="icon" onClick={handleReset} className="hover:bg-destructive/10 hover:text-destructive">
-              <RotateCcw className="w-5 h-5" />
-            </Button>
-          )}
+
+          <div className="flex items-center gap-1">
+            <ThemeSelector />
+            {retirementInfo && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={handleReset}
+                      className="hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <RotateCcw className="w-5 h-5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Zurücksetzen</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
         </header>
 
         <div className="w-full max-w-4xl mx-auto space-y-8 animate-in fade-in zoom-in duration-500 delay-100">
-          
+
           {!retirementInfo ? (
             <div className="max-w-md mx-auto">
               <SettingsForm onSave={handleSaveDate} />
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              
+
               <div className="lg:col-span-2 space-y-8">
                 <div className="text-center space-y-4">
                   <div>
@@ -101,16 +146,20 @@ export default function Home() {
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/5 border border-white/10">
                       <Info className="w-3.5 h-3.5 text-muted-foreground" />
                       <span className="text-muted-foreground">Regelaltersgrenze:</span>
-                      <span className="font-mono">{retirementInfo.retirementAgeYears}J {retirementInfo.retirementAgeMonths > 0 && `+${retirementInfo.retirementAgeMonths}M`}</span>
+                      <span className="font-mono">
+                        {retirementInfo.retirementAgeYears}J{" "}
+                        {retirementInfo.retirementAgeMonths > 0 && `+${retirementInfo.retirementAgeMonths}M`}
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <Countdown targetDate={retirementInfo.pensionStartDate} />
-                
-                <WorkdayStats 
-                  startDate={new Date()} 
-                  endDate={retirementInfo.pensionStartDate} 
+
+                <WorkdayStats
+                  key={statsKey}
+                  startDate={new Date()}
+                  endDate={retirementInfo.pensionStartDate}
                   onStatsChange={setNetDays}
                 />
               </div>
@@ -121,7 +170,9 @@ export default function Home() {
                     <Briefcase className="w-16 h-16" />
                   </div>
                   <CardHeader>
-                    <CardTitle className="text-sm font-medium uppercase tracking-widest text-primary/80">Netto-Arbeitstage</CardTitle>
+                    <CardTitle className="text-sm font-medium uppercase tracking-widest text-primary/80">
+                      Netto-Arbeitstage
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="pb-8">
                     <div className="flex flex-col">
@@ -135,7 +186,11 @@ export default function Home() {
                   <h4 className="font-bold text-foreground uppercase tracking-wider flex items-center gap-1">
                     <Info className="w-3 h-3" /> Info
                   </h4>
-                  <p>Die Nettotage berechnen sich aus allen Arbeitstagen (Mo-Fr) ab heute bis zum Rentenbeginn, abzüglich gesetzlicher Feiertage im gewählten Bundesland und des eingegebenen Resturlaubs.</p>
+                  <p>
+                    Die Nettotage berechnen sich aus allen Arbeitstagen (Mo–Fr) ab heute bis zum
+                    Rentenbeginn, abzüglich gesetzlicher Feiertage im gewählten Bundesland und
+                    des eingegebenen Resturlaubs.
+                  </p>
                 </div>
               </div>
 
@@ -146,10 +201,14 @@ export default function Home() {
       </main>
 
       <footer className="relative z-20 w-full p-6 text-center text-xs text-muted-foreground/60">
-        <p>Daten werden nur lokal gespeichert. Berechnung gemäß § 235 & § 99 SGB VI.</p>
+        <p>Daten werden nur lokal gespeichert. Berechnung gemäß § 235 &amp; § 99 SGB VI. Alle Angaben ohne Gewähr.</p>
       </footer>
 
+      {/* Legal notice toast (bottom-right) */}
       <TrayNotification />
+
+      {/* Startup dialog: appears on every launch to confirm Bundesland, Resturlaub & Name */}
+      <StartupDialog open={showStartupDialog} onConfirm={handleStartupConfirm} />
     </div>
   );
 }

@@ -52,16 +52,24 @@ export function Countdown({ targetDate }: CountdownProps) {
   );
 }
 
+/** Scale font size based on how many characters the value has. */
+function valueFontClass(value: string | number): string {
+  const len = String(value).length;
+  if (len >= 4) return "text-2xl md:text-3xl lg:text-4xl";
+  if (len === 3) return "text-3xl md:text-4xl lg:text-5xl";
+  return "text-4xl md:text-5xl lg:text-6xl";
+}
+
 function TimeUnit({ value, label }: { value: string | number, label: string }) {
   return (
-    <div className="flex flex-col items-center bg-card/40 backdrop-blur-md border border-white/10 p-4 rounded-lg shadow-lg min-w-[140px]">
-      <div className="relative overflow-hidden w-full flex justify-center">
-        <motion.span 
+    <div className="flex flex-col items-center bg-card/40 backdrop-blur-md border border-white/10 p-4 rounded-lg shadow-lg min-w-0 w-full">
+      <div className="relative w-full flex justify-center">
+        <motion.span
           key={String(value)}
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
-          className="text-4xl md:text-6xl lg:text-7xl font-mono font-bold tracking-tighter text-foreground tabular-nums block"
+          className={`${valueFontClass(value)} font-mono font-bold tracking-tighter text-foreground tabular-nums block`}
         >
           {value}
         </motion.span>

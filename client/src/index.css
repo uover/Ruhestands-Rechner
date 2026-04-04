@@ -99,6 +99,54 @@
   --ring: 222.2 84% 4.9%;
 }
 
+/* ── Waldnacht ─────────────────────────────────────────────────────── */
+.theme-forest {
+  --background: 150 35% 4%;
+  --foreground: 140 20% 88%;
+  --card: 150 35% 4%;
+  --card-foreground: 140 20% 88%;
+  --popover: 150 32% 6%;
+  --popover-foreground: 140 15% 60%;
+  --primary: 142 55% 55%;
+  --primary-foreground: 150 35% 4%;
+  --secondary: 148 25% 12%;
+  --secondary-foreground: 142 55% 55%;
+  --muted: 148 25% 12%;
+  --muted-foreground: 140 15% 55%;
+  --accent: 148 25% 12%;
+  --accent-foreground: 142 55% 55%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 148 25% 16%;
+  --input: 148 25% 16%;
+  --ring: 142 55% 55%;
+  --radius: 0.5rem;
+}
+
+/* ── Sonnenuntergang ────────────────────────────────────────────────── */
+.theme-sunset {
+  --background: 20 40% 4%;
+  --foreground: 35 25% 88%;
+  --card: 20 40% 4%;
+  --card-foreground: 35 25% 88%;
+  --popover: 22 36% 6%;
+  --popover-foreground: 35 20% 62%;
+  --primary: 28 82% 60%;
+  --primary-foreground: 20 40% 4%;
+  --secondary: 24 30% 13%;
+  --secondary-foreground: 28 82% 60%;
+  --muted: 24 30% 13%;
+  --muted-foreground: 35 18% 58%;
+  --accent: 24 30% 13%;
+  --accent-foreground: 28 82% 60%;
+  --destructive: 0 62.8% 38%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 24 28% 17%;
+  --input: 24 28% 17%;
+  --ring: 28 82% 60%;
+  --radius: 0.5rem;
+}
+
 @layer base {
   * {
     @apply border-border;
