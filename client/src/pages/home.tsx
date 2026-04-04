@@ -155,20 +155,16 @@ export default function Home() {
 
               <Countdown targetDate={retirementInfo.pensionStartDate} />
 
-              <Card className="bg-primary/10 border-primary/20 overflow-hidden relative group">
-                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition-transform">
-                  <Briefcase className="w-16 h-16" />
-                </div>
-                <CardHeader>
-                  <CardTitle className="text-sm font-medium uppercase tracking-widest text-primary/80">
-                    Netto-Arbeitstage
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pb-8">
+              <Card className="bg-primary/10 border-primary/20 overflow-hidden group">
+                <CardContent className="p-6 pl-8 flex items-center justify-between gap-6">
                   <div className="flex flex-col">
+                    <span className="text-sm font-medium uppercase tracking-widest text-primary/80 mb-2">
+                      Netto-Arbeitstage
+                    </span>
                     <span className="text-6xl font-bold font-mono tracking-tighter text-primary">{netDays}</span>
                     <span className="text-xs text-primary/60 mt-1 uppercase">bis zum letzten Arbeitstag</span>
                   </div>
+                  <Briefcase className="w-16 h-16 text-primary/20 flex-shrink-0 group-hover:scale-110 transition-transform" />
                 </CardContent>
               </Card>
 
