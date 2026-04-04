@@ -39,6 +39,8 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Relative base so asset paths work in Electron (app://) and Capacitor (file://)
+    base: "./",
   },
   server: {
     host: "0.0.0.0",
