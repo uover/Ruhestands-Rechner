@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { format } from "date-fns";
+import { format, differenceInMonths } from "date-fns";
 import { de } from "date-fns/locale";
 import {
   LineChart,
@@ -16,7 +16,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
   TooltipContent,
@@ -31,6 +30,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Zap,
+  Briefcase,
+  Clock,
 } from "lucide-react";
 import type { RetirementInfo } from "@/lib/pensionLogic";
 import {
@@ -52,8 +53,14 @@ const fmtK = (n: number) =>
 
 export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [salary, setSalary] = useState<string>(
+    () => localStorage.getItem("pension_salary") ?? ""
+  );
   const [zuverdienst, setZuverdienst] = useState<string>(
     () => localStorage.getItem("pension_zuverdienst") ?? "0"
+  );
+  const [zuverdienstMonths, setZuverdienstMonths] = useState<string>(
+    () => localStorage.getItem("pension_zuverdienst_months") ?? ""
   );
 
   // EP aus localStorage lesen (gesetzt vom PensionCalculatorCard)
@@ -66,6 +73,7 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
     [retirementInfo]
   );
 
+  const salaryNum = Math.max(0, parseFloat(salary.replace(",", ".")) || 0);
   const zuverdienstNum = Math.max(0, parseFloat(zuverdienst.replace(",", ".")) || 0);
 
   const regularBrutto = hasEp ? estimateMonthlyPension(ep, 1.0) : 0;
@@ -77,24 +85,41 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
     ? estimateMonthlyPension(ep, selectedOption.zugangsfaktor)
     : 0;
 
+  // Standard: Zuverdienst-Dauer = gesamte Lücke bis Regelrente
+  const gapMonths = selectedOption
+    ? differenceInMonths(retirementInfo.pensionStartDate, selectedOption.startDate)
+    : 0;
+  const zuverdienstMonthsNum = zuverdienstMonths === ""
+    ? gapMonths
+    : Math.max(0, parseInt(zuverdienstMonths) || 0);
+
   const comparisonData = hasEp && selectedOption
     ? buildComparisonData(
         retirementInfo.pensionStartDate,
         selectedOption.startDate,
         regularBrutto,
         earlyBrutto,
+        salaryNum,
         zuverdienstNum,
+        zuverdienstMonthsNum,
       )
     : [];
 
   const breakEvenYear = comparisonData.length > 0 ? findBreakEvenYear(comparisonData) : null;
 
+  const handleSalary = (v: string) => {
+    setSalary(v);
+    localStorage.setItem("pension_salary", v);
+  };
   const handleZuverdienst = (v: string) => {
     setZuverdienst(v);
     localStorage.setItem("pension_zuverdienst", v);
   };
+  const handleZuverdienstMonths = (v: string) => {
+    setZuverdienstMonths(v);
+    localStorage.setItem("pension_zuverdienst_months", v);
+  };
 
-  // Chart-Farben
   const colorA = "hsl(var(--primary))";
   const colorB = "#f59e0b";
 
@@ -111,10 +136,10 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
               </TooltipTrigger>
               <TooltipContent className="max-w-xs text-xs leading-relaxed">
                 <p className="font-semibold mb-1">Frühzeitige Altersrente (§ 36 SGB VI)</p>
-                <p>Frühestens ab 63 Jahren mit 35 Versicherungsjahren möglich — mit dauerhaftem Abschlag von 0,3 % pro Vormonat (max. 14,4 %).</p>
+                <p>Frühestens ab 63 Jahren mit 35 Versicherungsjahren — dauerhafter Abschlag 0,3 % / Monat (max. 14,4 %).</p>
                 <p className="mt-1 font-semibold">Besonders langjährig Versicherte (§ 236b SGB VI)</p>
                 <p>Ab 63 Jahren (je nach Jahrgang bis 65) mit 45 Versicherungsjahren — <strong>ohne Abschlag</strong>.</p>
-                <p className="mt-1">Seit 2023: <strong>keine Zuverdienstgrenze</strong> für Rentner.</p>
+                <p className="mt-1">Seit 2023: <strong>keine Zuverdienstgrenze</strong> für Altersrentner.</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -123,7 +148,6 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
 
       <CardContent className="space-y-5">
 
-        {/* EP-Hinweis wenn nicht gesetzt */}
         {!hasEp && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground bg-white/[0.03] rounded-lg p-3 border border-white/5">
             <Info className="w-4 h-4 flex-shrink-0 text-amber-400" />
@@ -145,14 +169,13 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
               <thead>
                 <tr className="border-b border-white/5 text-[10px] uppercase tracking-wider text-muted-foreground">
                   <th className="text-left px-3 py-2">Szenario</th>
-                  <th className="text-center px-3 py-2">Rentenbeginn</th>
+                  <th className="text-center px-3 py-2">Beginn</th>
                   <th className="text-center px-3 py-2">Alter</th>
                   <th className="text-center px-3 py-2">Abschlag</th>
-                  {hasEp && <th className="text-right px-3 py-2">Brutto / Monat</th>}
+                  {hasEp && <th className="text-right px-3 py-2">Brutto / Mon.</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {/* Regelaltersrente */}
                 <tr className="bg-primary/5 border-l-2 border-primary">
                   <td className="px-3 py-3 font-medium text-foreground">
                     <div className="flex items-center gap-1.5">
@@ -178,7 +201,6 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                   )}
                 </tr>
 
-                {/* Frührentenoptionen */}
                 {options.map((opt) => {
                   const isSelected = selectedId === opt.id;
                   const optBrutto = hasEp ? estimateMonthlyPension(ep, opt.zugangsfaktor) : 0;
@@ -196,17 +218,15 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                     >
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-1.5 font-medium text-foreground">
-                          {opt.requiresLongInsurance && (
-                            <Zap className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-                          )}
-                          {!opt.requiresLongInsurance && (
-                            <TrendingDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                          )}
+                          {opt.requiresLongInsurance
+                            ? <Zap className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                            : <TrendingDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                          }
                           {opt.label}
                         </div>
                         <div className="text-[10px] text-muted-foreground mt-0.5">
                           {opt.requiresLongInsurance
-                            ? "§ 236b SGB VI · 45 Versicherungsjahre erforderlich"
+                            ? "§ 236b SGB VI · 45 Versicherungsjahre"
                             : `§ 36 SGB VI · 35 Versicherungsjahre · ${opt.monthsEarly} Mon. früher`}
                         </div>
                         {hasEp && monthlyLoss > 0 && (
@@ -222,11 +242,10 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                         {opt.ageYears}J{opt.ageMonths > 0 && ` ${opt.ageMonths}M`}
                       </td>
                       <td className="px-3 py-3 text-center font-mono">
-                        {opt.deductionPercent === 0 ? (
-                          <span className="text-emerald-400">0 %</span>
-                        ) : (
-                          <span className="text-red-400">−{opt.deductionPercent} %</span>
-                        )}
+                        {opt.deductionPercent === 0
+                          ? <span className="text-emerald-400">0 %</span>
+                          : <span className="text-red-400">−{opt.deductionPercent} %</span>
+                        }
                       </td>
                       {hasEp && (
                         <td className="px-3 py-3 text-right font-mono font-bold">
@@ -243,7 +262,7 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
           </div>
         )}
 
-        {/* Zuverdienst + Vergleichsberechnung */}
+        {/* Vergleichsparameter + Diagramm */}
         <AnimatePresence>
           {selectedOption && (
             <motion.div
@@ -253,51 +272,163 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
               transition={{ duration: 0.3 }}
               className="space-y-4"
             >
-              {/* Zuverdienst-Eingabe */}
-              <div className="p-4 rounded-xl border border-white/5 bg-white/[0.03] space-y-3">
+              {/* Eingaben für den Vergleich */}
+              <div className="p-4 rounded-xl border border-white/5 bg-white/[0.03] space-y-4">
                 <div className="flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                  <TrendingUp className="w-3.5 h-3.5 text-primary" />
                   <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
-                    Zuverdienst bei Weiterbeschäftigung
+                    Vergleichsparameter
                   </span>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <HelpCircle className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs text-xs">
-                        Seit dem 01.01.2023 gibt es keine Hinzuverdienstgrenze mehr für
-                        Altersrentner (§ 34 Abs. 2 SGB VI). Sie können unbegrenzt
-                        dazuverdienen — allerdings sind Zuverdienste weiterhin
-                        sozialversicherungs- und steuerpflichtig.
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 space-y-1">
-                    <Label className="text-xs text-muted-foreground">
-                      Monatl. Brutto-Gehalt (€) — 0 = keine Weiterbeschäftigung
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Bruttogehalt Szenario A */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Briefcase className="w-3 h-3" />
+                      Aktuelles Bruttogehalt / Mon. (€)
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="w-3.5 h-3.5 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs text-xs">
+                            <strong>Szenario A:</strong> Wer auf die Regelaltersrente wartet,
+                            verdient bis dahin weiterhin dieses Gehalt. Das ist der
+                            Opportunitätsvorteil des Wartens gegenüber dem früheren Renteneintritt.
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                     </Label>
                     <Input
                       type="number"
                       min="0"
                       step="100"
+                      placeholder="z. B. 3500"
+                      value={salary}
+                      onChange={(e) => handleSalary(e.target.value)}
+                      className="h-8 text-xs bg-background/50"
+                    />
+                    <p className="text-[10px] text-muted-foreground">Szenario A: Gehalt bis Regelrente</p>
+                  </div>
+
+                  {/* Zuverdienst Szenario B */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <TrendingUp className="w-3 h-3 text-emerald-400" />
+                      Zuverdienst nach Frührenteneintritt (€)
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="w-3.5 h-3.5 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs text-xs">
+                            <strong>Szenario B:</strong> Monatliches Brutto-Gehalt aus
+                            Weiterbeschäftigung nach dem Frührenteneintritt.
+                            Seit 2023 gibt es keine Zuverdienstgrenze mehr (§ 34 Abs. 2 SGB VI).
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="100"
+                      placeholder="0 = kein Zuverdienst"
                       value={zuverdienst}
                       onChange={(e) => handleZuverdienst(e.target.value)}
-                      className="h-8 text-xs bg-background/50 max-w-48"
+                      className="h-8 text-xs bg-background/50"
                     />
+                    <p className="text-[10px] text-emerald-400/70">Seit 2023: keine Grenze</p>
                   </div>
-                  <div className="text-[10px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2 py-1 leading-relaxed">
-                    Seit 2023:<br />
-                    <strong>keine Grenze</strong>
+
+                  {/* Zuverdienst-Dauer */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Clock className="w-3 h-3" />
+                      Zuverdienst-Dauer (Monate)
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="w-3.5 h-3.5 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs text-xs">
+                            Wie viele Monate nach dem Frührenteneintritt wird der Zuverdienst
+                            gezahlt? Standard ist die volle Lücke bis zur Regelrente
+                            ({gapMonths} Monate). Kürzere Dauer = weniger Einnahmen in Szenario B.
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max={gapMonths}
+                      step="1"
+                      placeholder={`Standard: ${gapMonths} Mon.`}
+                      value={zuverdienstMonths}
+                      onChange={(e) => handleZuverdienstMonths(e.target.value)}
+                      className="h-8 text-xs bg-background/50"
+                    />
+                    <p className="text-[10px] text-muted-foreground">
+                      Max. Lücke: {gapMonths} Monate
+                    </p>
                   </div>
+                </div>
+
+                {/* Kurze Erklärung der Logik */}
+                <div className="text-[10px] text-muted-foreground/70 bg-white/[0.03] rounded-lg p-2.5 leading-relaxed">
+                  <strong className="text-muted-foreground">Vergleichsbasis:</strong>{" "}
+                  Bis zum Frührenteneintritt ({format(selectedOption.startDate, "MM.yyyy", { locale: de })}) verdienen beide Szenarien
+                  dasselbe Gehalt — dieser Zeitraum kürzt sich heraus. Der Graf startet daher
+                  ab diesem Datum:
+                  <br />
+                  <span className="text-primary">▬ Szenario A</span> verdient weiter{" "}
+                  <strong>{salaryNum > 0 ? salaryNum.toLocaleString("de-DE") + " €/Mon." : "Gehalt (bitte eintragen)"}</strong>{" "}
+                  bis zur Regelrente, dann{" "}
+                  <strong>{hasEp ? fmt(regularBrutto) + " €/Mon. Rente" : "volle Rente"}</strong>.
+                  <br />
+                  <span className="text-amber-400">▬ Szenario B</span> erhält sofort{" "}
+                  <strong>{hasEp ? fmt(earlyBrutto) + " €/Mon. Rente" : "Frührente"}</strong>
+                  {zuverdienstNum > 0
+                    ? ` + ${zuverdienstNum.toLocaleString("de-DE")} €/Mon. Zuverdienst für ${zuverdienstMonthsNum} Monate.`
+                    : ", ohne Zuverdienst."}
                 </div>
               </div>
 
               {/* Break-Even + Diagramm */}
               {hasEp && (
                 <div className="space-y-4">
+                  {/* Szenarien-Boxen */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                      <div className="text-[10px] uppercase tracking-widest text-primary/70 mb-1">Szenario A — Regelrente</div>
+                      <div className="text-xl font-bold font-mono text-primary">{fmt(regularBrutto)} €</div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Rente ab {format(retirementInfo.pensionStartDate, "MM.yyyy")}
+                      </div>
+                      {salaryNum > 0 && (
+                        <div className="text-[10px] text-primary/60 mt-0.5">
+                          + {salaryNum.toLocaleString("de-DE")} € Gehalt bis dahin
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                      <div className="text-[10px] uppercase tracking-widest text-amber-400/70 mb-1">
+                        Szenario B — {selectedOption.label}
+                      </div>
+                      <div className="text-xl font-bold font-mono text-amber-400">{fmt(earlyBrutto)} €</div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Rente ab {format(selectedOption.startDate, "MM.yyyy")}
+                      </div>
+                      {zuverdienstNum > 0 && (
+                        <div className="text-[10px] text-emerald-400/70 mt-0.5">
+                          + {zuverdienstNum.toLocaleString("de-DE")} € Zuverdienst × {zuverdienstMonthsNum} Mon.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Break-Even Badge */}
                   <div className={`flex items-start gap-3 p-3 rounded-xl border text-xs ${
                     breakEvenYear
@@ -308,46 +439,33 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                       <>
                         <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                         <span>
-                          Die Regelaltersrente (Szenario A) holt das Früh-Szenario erst
-                          im Jahr <strong>{breakEvenYear}</strong> ein — bis dahin liegt das
-                          Früh-Szenario kumulativ vorn (durch frühere Auszahlung
-                          {zuverdienstNum > 0 ? " + Zuverdienst" : ""}).
-                          Ab {breakEvenYear} rentiert sich das Warten auf die volle Rente.
+                          Szenario A (Regelrente) holt Szenario B kumulativ erst im Jahr{" "}
+                          <strong>{breakEvenYear}</strong> ein. Bis dahin liegt Szenario B vorn
+                          {zuverdienstNum > 0 ? " (Frührente + Zuverdienst)" : " (frühere Rentenzahlungen)"}.
+                          Ab {breakEvenYear} lohnt sich das Warten auf die volle Rente finanziell.
                         </span>
                       </>
                     ) : (
                       <>
                         <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
                         <span>
-                          Das Früh-Szenario liegt im gesamten Betrachtungszeitraum (20 Jahre)
-                          kumulativ vorn — kein Break-Even. Das frühere Eintreten lohnt sich
-                          rein monetär{zuverdienstNum > 0 ? " durch die Kombination aus Frührente und Zuverdienst" : " über einen langen Zeitraum nicht, da der Abschlag dauerhaft wirkt. Prüfen Sie die monatliche Differenz"}.
+                          Szenario B liegt im gesamten 20-Jahres-Zeitraum kumulativ vorn —
+                          kein Break-Even.{" "}
+                          {salaryNum === 0
+                            ? "Tragen Sie das aktuelle Bruttogehalt ein, um Szenario A vollständig zu bewerten."
+                            : "Unter Berücksichtigung des Gehalts in Szenario A lohnt sich das Warten langfristig dennoch — prüfen Sie den Grafen."}
                         </span>
                       </>
                     )}
                   </div>
 
-                  {/* Szenarien-Zusammenfassung */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
-                      <div className="text-[10px] uppercase tracking-widest text-primary/70 mb-1">Szenario A — Regelrente</div>
-                      <div className="text-xl font-bold font-mono text-primary">{fmt(regularBrutto)} €</div>
-                      <div className="text-[10px] text-muted-foreground">ab {format(retirementInfo.pensionStartDate, "MM.yyyy")}</div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                      <div className="text-[10px] uppercase tracking-widest text-amber-400/70 mb-1">Szenario B — {selectedOption.label}</div>
-                      <div className="text-xl font-bold font-mono text-amber-400">{fmt(earlyBrutto)} €</div>
-                      <div className="text-[10px] text-muted-foreground">
-                        ab {format(selectedOption.startDate, "MM.yyyy")}
-                        {zuverdienstNum > 0 && ` + ${zuverdienstNum.toLocaleString("de-DE")} € Zuverdienst`}
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Recharts-Diagramm */}
                   <div className="rounded-xl border border-white/5 bg-white/[0.03] p-4">
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3">
-                      Kumulatives Einkommen (Brutto) — 20-Jahres-Vergleich
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+                      Kumulatives Brutto-Einkommen ab {format(selectedOption.startDate, "MM.yyyy")}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground/60 mb-3">
+                      A: Gehalt bis Regelrente, dann Regelrente &nbsp;|&nbsp; B: Frührente {zuverdienstNum > 0 ? `+ ${zuverdienstMonthsNum} Mon. Zuverdienst` : ""}
                     </p>
                     <ResponsiveContainer width="100%" height={220}>
                       <LineChart
@@ -388,7 +506,21 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                           )}
                         />
 
-                        {/* Break-Even-Linie */}
+                        {/* Regelrente-Start */}
+                        <ReferenceLine
+                          x={retirementInfo.pensionStartDate.getFullYear()}
+                          stroke={colorA}
+                          strokeOpacity={0.35}
+                          strokeDasharray="3 3"
+                          label={{
+                            value: "Regelrente",
+                            position: "insideTopRight",
+                            fontSize: 9,
+                            fill: colorA,
+                          }}
+                        />
+
+                        {/* Break-Even */}
                         {breakEvenYear && (
                           <ReferenceLine
                             x={breakEvenYear}
@@ -403,18 +535,10 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                           />
                         )}
 
-                        {/* Regelrente-Start */}
-                        <ReferenceLine
-                          x={retirementInfo.pensionStartDate.getFullYear()}
-                          stroke={colorA}
-                          strokeOpacity={0.3}
-                          strokeDasharray="3 3"
-                        />
-
                         <Line
                           type="monotone"
                           dataKey="scenarioA"
-                          name="A · Regelaltersrente"
+                          name="A · Regelrente (inkl. Gehalt)"
                           stroke={colorA}
                           strokeWidth={2}
                           dot={false}
@@ -435,16 +559,15 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
 
                   <p className="text-[10px] text-muted-foreground/60 flex items-start gap-1">
                     <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                    Alle Werte sind Brutto-Schätzungen ohne Gewähr. Abzüge (KV, PV, Steuer),
+                    Alle Werte sind Brutto-Schätzungen ohne Gewähr. KV/PV-Abzüge, Steuern,
                     Rentenanpassungen und individuelle Versicherungszeiten sind nicht berücksichtigt.
                     {selectedOption.requiresLongInsurance && (
-                      <> Die Option „{selectedOption.label}" erfordert <strong>45 Versicherungsjahre</strong>.</>
+                      <> · Option „{selectedOption.label}": <strong>45 Versicherungsjahre</strong> erforderlich.</>
                     )}
                   </p>
                 </div>
               )}
 
-              {/* Kein EP gesetzt aber Option ausgewählt */}
               {!hasEp && (
                 <div className="text-xs text-muted-foreground bg-white/[0.03] rounded-lg p-3 border border-white/5 flex items-center gap-2">
                   <Info className="w-4 h-4 text-amber-400 flex-shrink-0" />
@@ -455,7 +578,6 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
           )}
         </AnimatePresence>
 
-        {/* Hinweis wenn keine Option ausgewählt */}
         {options.length > 0 && !selectedOption && (
           <p className="text-[10px] text-muted-foreground text-center py-1">
             Klicken Sie auf eine Früh-Option, um den Vergleich mit der Regelaltersrente zu starten.

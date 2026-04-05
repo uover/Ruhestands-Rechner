@@ -196,31 +196,63 @@ export function estimateMonthlyPension(
   return Math.round(entgeltpunkte * zugangsfaktor * RENTENWERT * 100) / 100;
 }
 
-/** Erzeugt Datenpunkte (jährlich) für den kumulativen Einkommensvergleich. */
+/**
+ * Erzeugt Datenpunkte (jährlich) für den kumulativen Einkommensvergleich.
+ *
+ * Vergleich startet ab earlyStart (davor sind beide Szenarien identisch —
+ * die Person arbeitet in beiden Fällen und verdient ihr Gehalt).
+ *
+ * Szenario A (Warten auf Regelrente):
+ *   earlyStart → regularStart : +salaryA / Monat (weiter in Vollzeit)
+ *   ab regularStart            : +pensionA / Monat
+ *
+ * Szenario B (Frühzeitige Rente):
+ *   ab earlyStart              : +pensionB / Monat
+ *   earlyStart → earlyStart + zuverdienstMonths : +zuverdienst / Monat zusätzlich
+ *
+ * @param salaryA           Aktuelles Bruttogehalt (Opportunitätskosten in Szenario A)
+ * @param zuverdienst       Monatl. Zuverdienst nach Frührenteneintritt (0 = keiner)
+ * @param zuverdienstMonths Anzahl Monate, die der Zuverdienst gezahlt wird
+ */
 export function buildComparisonData(
   regularStart: Date,
   earlyStart: Date,
   pensionA: number,
   pensionB: number,
-  salaryB: number, // Monatliches Brutto-Gehalt bei Weiterbeschäftigung (0 = keine)
+  salaryA: number,
+  zuverdienst: number,
+  zuverdienstMonths: number,
 ): { year: number; scenarioA: number; scenarioB: number }[] {
-  const today = new Date();
-  const startYear = today.getFullYear();
   const endYear = regularStart.getFullYear() + 20;
 
   const data: { year: number; scenarioA: number; scenarioB: number }[] = [];
   let cumA = 0;
   let cumB = 0;
+  let monthsSinceEarlyStart = 0;
 
-  for (let year = startYear; year <= endYear; year++) {
-    for (let month = 0; month < 12; month++) {
+  for (let year = earlyStart.getFullYear(); year <= endYear; year++) {
+    const monthStart = year === earlyStart.getFullYear() ? earlyStart.getMonth() : 0;
+
+    for (let month = monthStart; month < 12; month++) {
       const date = new Date(year, month, 1);
-      if (date >= regularStart) cumA += pensionA;
-      if (date >= earlyStart) {
-        cumB += pensionB;
-        if (date < regularStart) cumB += salaryB;
+      if (date > new Date(endYear, 11, 31)) break;
+
+      // Szenario A: Gehalt solange noch nicht in Regelrente, dann Regelrente
+      if (date < regularStart) {
+        cumA += salaryA;
+      } else {
+        cumA += pensionA;
       }
+
+      // Szenario B: Frührente ab earlyStart + Zuverdienst für zuverdienstMonths
+      cumB += pensionB;
+      if (zuverdienstMonths > 0 && monthsSinceEarlyStart < zuverdienstMonths) {
+        cumB += zuverdienst;
+      }
+
+      monthsSinceEarlyStart++;
     }
+
     data.push({ year, scenarioA: Math.round(cumA), scenarioB: Math.round(cumB) });
   }
 
