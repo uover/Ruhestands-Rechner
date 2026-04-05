@@ -7,6 +7,7 @@ import { StartupDialog } from "@/components/StartupDialog";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { MilestoneToastProvider } from "@/components/MilestoneToastProvider";
 import { PensionCalculatorCard } from "@/components/PensionCalculatorCard";
+import { EarlyRetirementCard } from "@/components/EarlyRetirementCard";
 import { calculateRetirement, type RetirementInfo } from "@/lib/pensionLogic";
 import type { Bundesland } from "@/lib/workdayUtils";
 import { format } from "date-fns";
@@ -180,6 +181,8 @@ export default function Home() {
               <PensionCalculatorCard
                 pensionStartYear={retirementInfo.pensionStartDate.getFullYear()}
               />
+
+              <EarlyRetirementCard retirementInfo={retirementInfo} />
 
               <div className="p-4 rounded-xl border border-white/5 bg-white/5 text-[11px] text-muted-foreground space-y-2">
                 <h4 className="font-bold text-foreground uppercase tracking-wider flex items-center gap-1">
