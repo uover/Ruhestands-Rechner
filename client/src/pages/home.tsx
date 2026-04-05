@@ -5,6 +5,7 @@ import { TrayNotification } from "@/components/TrayNotification";
 import { WorkdayStats } from "@/components/WorkdayStats";
 import { StartupDialog } from "@/components/StartupDialog";
 import { ThemeSelector } from "@/components/ThemeSelector";
+import { MilestoneToastProvider } from "@/components/MilestoneToastProvider";
 import { calculateRetirement, type RetirementInfo } from "@/lib/pensionLogic";
 import type { Bundesland } from "@/lib/workdayUtils";
 import { format } from "date-fns";
@@ -198,6 +199,11 @@ export default function Home() {
 
       {/* Legal notice toast (bottom-right) */}
       <TrayNotification />
+
+      {/* Milestone toasts with confetti */}
+      {retirementInfo && (
+        <MilestoneToastProvider targetDate={retirementInfo.pensionStartDate} />
+      )}
 
       {/* Startup dialog: appears on every launch to confirm Bundesland, Resturlaub & Name */}
       <StartupDialog open={showStartupDialog} onConfirm={handleStartupConfirm} />
