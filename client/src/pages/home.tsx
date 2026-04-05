@@ -6,6 +6,7 @@ import { WorkdayStats } from "@/components/WorkdayStats";
 import { StartupDialog } from "@/components/StartupDialog";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { MilestoneToastProvider } from "@/components/MilestoneToastProvider";
+import { PensionCalculatorCard } from "@/components/PensionCalculatorCard";
 import { calculateRetirement, type RetirementInfo } from "@/lib/pensionLogic";
 import type { Bundesland } from "@/lib/workdayUtils";
 import { format } from "date-fns";
@@ -174,6 +175,10 @@ export default function Home() {
                 startDate={new Date()}
                 endDate={retirementInfo.pensionStartDate}
                 onStatsChange={setNetDays}
+              />
+
+              <PensionCalculatorCard
+                pensionStartYear={retirementInfo.pensionStartDate.getFullYear()}
               />
 
               <div className="p-4 rounded-xl border border-white/5 bg-white/5 text-[11px] text-muted-foreground space-y-2">
