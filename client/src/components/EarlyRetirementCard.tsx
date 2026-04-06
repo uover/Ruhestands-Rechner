@@ -5,6 +5,9 @@ import { de } from "date-fns/locale";
 import {
   LineChart,
   Line,
+  BarChart,
+  Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -37,6 +40,7 @@ import type { RetirementInfo } from "@/lib/pensionLogic";
 import {
   calculateEarlyOptions,
   buildComparisonData,
+  buildSensitivityData,
   findBreakEvenYear,
   estimateMonthlyPension,
   type EarlyRetirementOption,
@@ -106,6 +110,23 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
     : [];
 
   const breakEvenYear = comparisonData.length > 0 ? findBreakEvenYear(comparisonData) : null;
+
+  const sensitivityData = useMemo(() => {
+    if (!hasEp || !selectedOption) return [];
+    return buildSensitivityData(
+      retirementInfo.pensionStartDate,
+      selectedOption.startDate,
+      regularBrutto,
+      earlyBrutto,
+      salaryNum,
+      zuverdienstMonthsNum,
+    );
+  }, [hasEp, selectedOption, regularBrutto, earlyBrutto, salaryNum, zuverdienstMonthsNum, retirementInfo]);
+
+  // Zuverdienst-Betrag ab dem Szenario B nach 20 Jahren vorn liegt
+  const sensitivityBreakEvenZ = sensitivityData.find(
+    (d, i) => i > 0 && sensitivityData[i - 1].advantage20 < 0 && d.advantage20 >= 0,
+  )?.zuverdienst ?? null;
 
   const handleSalary = (v: string) => {
     setSalary(v);
@@ -556,6 +577,100 @@ export function EarlyRetirementCard({ retirementInfo }: EarlyRetirementCardProps
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
+
+                  {/* Sensitivitätsanalyse */}
+                  {sensitivityData.length > 1 && (
+                    <div className="rounded-xl border border-white/5 bg-white/[0.03] p-4 space-y-3">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-0.5">
+                          Sensitivitätsanalyse: Ab welchem Zuverdienst lohnt sich der Vorruhestand?
+                        </p>
+                        <p className="text-[10px] text-muted-foreground/60">
+                          Kumulativer Vorteil von Szenario B (Frührente) nach 20 Jahren je Zuverdienst-Betrag.{" "}
+                          <span className="text-emerald-400">Grün</span> = Frührente liegt vorn ·{" "}
+                          <span className="text-red-400">Rot</span> = Regelrente liegt vorn.
+                        </p>
+                      </div>
+                      <ResponsiveContainer width="100%" height={180}>
+                        <BarChart
+                          data={sensitivityData}
+                          margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="rgba(255,255,255,0.05)"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="zuverdienst"
+                            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                            tickLine={false}
+                            axisLine={false}
+                            tickFormatter={(v) => `${v}€`}
+                          />
+                          <YAxis
+                            tickFormatter={fmtK}
+                            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                            tickLine={false}
+                            axisLine={false}
+                            width={52}
+                          />
+                          <RechartsTooltip
+                            contentStyle={{
+                              backgroundColor: "hsl(var(--popover))",
+                              border: "1px solid rgba(255,255,255,0.1)",
+                              borderRadius: "8px",
+                              fontSize: "11px",
+                            }}
+                            formatter={(value: number) => [
+                              value.toLocaleString("de-DE") + " €",
+                              value >= 0 ? "Vorteil Frührente" : "Nachteil Frührente",
+                            ]}
+                            labelFormatter={(v) => `Zuverdienst: ${v} €/Mon.`}
+                          />
+                          <ReferenceLine y={0} stroke="rgba(255,255,255,0.25)" strokeWidth={1} />
+                          {zuverdienstNum > 0 && (
+                            <ReferenceLine
+                              x={zuverdienstNum}
+                              stroke={colorB}
+                              strokeDasharray="3 3"
+                              strokeOpacity={0.6}
+                              label={{
+                                value: "Aktuell",
+                                position: "top",
+                                fontSize: 9,
+                                fill: colorB,
+                              }}
+                            />
+                          )}
+                          <Bar dataKey="advantage20" isAnimationActive={false}>
+                            {sensitivityData.map((entry, index) => (
+                              <Cell
+                                key={index}
+                                fill={entry.advantage20 >= 0 ? "#10b981" : "#ef4444"}
+                                fillOpacity={0.65}
+                              />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                      <p className="text-[10px] text-muted-foreground/70">
+                        {sensitivityBreakEvenZ !== null ? (
+                          <>
+                            Ab ca.{" "}
+                            <strong className="text-emerald-400">
+                              {sensitivityBreakEvenZ.toLocaleString("de-DE")} €/Mon. Zuverdienst
+                            </strong>{" "}
+                            liegt Szenario B (Frührente) nach 20 Jahren kumulativ vorn.
+                          </>
+                        ) : sensitivityData[0]?.advantage20 >= 0 ? (
+                          "Frührente liegt bei jedem Zuverdienst nach 20 Jahren vorn."
+                        ) : (
+                          "Die Regelrente liegt in diesem Szenario langfristig immer vorn — auch mit Zuverdienst."
+                        )}
+                      </p>
+                    </div>
+                  )}
 
                   <p className="text-[10px] text-muted-foreground/60 flex items-start gap-1">
                     <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />

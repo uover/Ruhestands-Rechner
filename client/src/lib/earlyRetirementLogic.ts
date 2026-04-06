@@ -273,3 +273,53 @@ export function findBreakEvenYear(
   }
   return null;
 }
+
+export interface SensitivityDataPoint {
+  zuverdienst: number;
+  advantage20: number;
+  breakEvenYear: number | null;
+}
+
+/**
+ * Berechnet für verschiedene Zuverdienst-Beträge den kumulativen Vorteil
+ * von Szenario B (Frührente) nach 20 Jahren.
+ * Ermöglicht eine Sensitivitätsanalyse: ab welchem Zuverdienst lohnt sich der Vorruhestand?
+ *
+ * @param salaryA          Aktuelles Bruttogehalt in Szenario A
+ * @param zuverdienstMonths Anzahl Monate mit Zuverdienst
+ */
+export function buildSensitivityData(
+  regularStart: Date,
+  earlyStart: Date,
+  pensionA: number,
+  pensionB: number,
+  salaryA: number,
+  zuverdienstMonths: number,
+): SensitivityDataPoint[] {
+  const maxZ = Math.max(salaryA > 0 ? salaryA : 2000, 2000);
+  // 10 Schritte, aufgerundet auf volle 100 €
+  const step = Math.max(100, Math.ceil(maxZ / 10 / 100) * 100);
+
+  const result: SensitivityDataPoint[] = [];
+
+  for (let z = 0; z <= maxZ + step * 0.5; z += step) {
+    const data = buildComparisonData(
+      regularStart,
+      earlyStart,
+      pensionA,
+      pensionB,
+      salaryA,
+      z,
+      zuverdienstMonths,
+    );
+    if (data.length === 0) continue;
+    const last = data[data.length - 1];
+    result.push({
+      zuverdienst: z,
+      advantage20: last.scenarioB - last.scenarioA,
+      breakEvenYear: findBreakEvenYear(data),
+    });
+  }
+
+  return result;
+}
