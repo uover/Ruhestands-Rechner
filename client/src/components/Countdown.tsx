@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { calculateTimeLeft } from "@/lib/timeUtils";
 
 interface CountdownProps {
@@ -55,15 +54,11 @@ function TimeUnit({ value, label }: { value: string | number, label: string }) {
   return (
     <div className="flex flex-col items-center bg-card/40 backdrop-blur-md border border-white/10 px-5 py-4 rounded-lg shadow-lg">
       <div className="flex justify-center">
-        <motion.span
-          key={String(value)}
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 300, damping: 30 }}
-          className="text-4xl md:text-5xl lg:text-6xl font-mono font-bold tracking-tighter text-foreground tabular-nums block"
+        <span
+          className="text-4xl md:text-5xl lg:text-6xl font-mono font-bold tracking-tighter text-foreground tabular-nums block animate-in fade-in zoom-in duration-300"
         >
           {value}
-        </motion.span>
+        </span>
       </div>
       <span className="text-xs md:text-sm uppercase tracking-widest text-muted-foreground mt-2 font-medium">
         {label}

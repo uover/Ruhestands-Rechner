@@ -20,14 +20,14 @@ import {
 } from "@/components/ui/tooltip";
 import generatedImage from '@assets/generated_images/abstract_dark_glassmorphism_background_with_subtle_time_elements.png';
 
-import "@/lib/tests";
-
 export default function Home() {
   const [retirementInfo, setRetirementInfo] = useState<RetirementInfo | null>(null);
   const [netDays, setNetDays] = useState(0);
   const [name, setName] = useState(() => localStorage.getItem("pension_name") || "");
 
-  // Startup dialog: show on EVERY app launch that has a saved birthdate
+  // Startup dialog is only shown during initial onboarding or if the profile
+  // has not yet been confirmed. It should not interrupt every app launch,
+  // especially on Android.
   const [showStartupDialog, setShowStartupDialog] = useState(false);
   // Key bump forces WorkdayStats to re-mount and re-read localStorage after dialog confirm
   const [statsKey, setStatsKey] = useState(0);
@@ -38,16 +38,21 @@ export default function Home() {
       const birthDate = new Date(savedDate);
       if (!isNaN(birthDate.getTime())) {
         setRetirementInfo(calculateRetirement(birthDate));
-        // Always ask on every launch – no sessionStorage guard
-        setShowStartupDialog(true);
+
+        const onboardingConfirmed = localStorage.getItem("pension_profile_confirmed") === "true";
+        if (!onboardingConfirmed) {
+          setShowStartupDialog(true);
+        }
       }
     }
   }, []);
 
   const handleSaveDate = (birthDate: Date) => {
     localStorage.setItem("pension_birthdate", birthDate.toISOString());
+    // A newly entered birth date starts or resets onboarding so the user can
+    // confirm the profile once with the matching workday settings.
+    localStorage.removeItem("pension_profile_confirmed");
     setRetirementInfo(calculateRetirement(birthDate));
-    // Ask for name / Bundesland / Resturlaub immediately after first setup
     setShowStartupDialog(true);
   };
 
@@ -65,8 +70,15 @@ export default function Home() {
   const handleReset = () => {
     localStorage.removeItem("pension_birthdate");
     localStorage.removeItem("pension_name");
+    localStorage.removeItem("pension_state");
+    localStorage.removeItem("pension_vacation_current");
+    localStorage.removeItem("pension_vacation_yearly");
+    localStorage.removeItem("pension_profile_confirmed");
     setRetirementInfo(null);
     setName("");
+    setNetDays(0);
+    setShowStartupDialog(false);
+    setStatsKey((k) => k + 1);
   };
 
   return (

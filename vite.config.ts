@@ -26,7 +26,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
       "@assets": path.resolve(import.meta.dirname, "attached_assets"),
     },
   },
@@ -36,11 +35,11 @@ export default defineConfig({
     },
   },
   root: path.resolve(import.meta.dirname, "client"),
+  // Relative base so asset paths work in Electron (app://) and Capacitor (file://)
+  base: "./",
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
-    // Relative base so asset paths work in Electron (app://) and Capacitor (file://)
-    base: "./",
   },
   server: {
     host: "0.0.0.0",

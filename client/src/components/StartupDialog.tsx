@@ -41,6 +41,7 @@ export function StartupDialog({ open, onConfirm }: StartupDialogProps) {
     localStorage.setItem("pension_name", name.trim());
     localStorage.setItem("pension_state", bundesland);
     localStorage.setItem("pension_vacation_current", resturlaub.toString());
+    localStorage.setItem("pension_profile_confirmed", "true");
     onConfirm(bundesland, resturlaub, name.trim());
   };
 
