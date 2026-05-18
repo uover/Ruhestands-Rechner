@@ -7,7 +7,7 @@ export function TrayNotification() {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full md:w-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed right-4 z-50 max-w-sm w-full md:w-auto animate-in fade-in slide-in-from-bottom-4 duration-300" style={{ bottom: 'max(1rem, calc(1rem + env(safe-area-inset-bottom)))' }}>
       <div className="bg-popover text-popover-foreground border border-border p-4 rounded-lg shadow-2xl flex items-start gap-3 relative overflow-hidden ring-1 ring-white/5">
         <div className="bg-primary/10 p-2 rounded-full shrink-0">
           <Scale className="w-5 h-5 text-primary" />
